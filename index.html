@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بوكيه ورد لنور ✨</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Amiri & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #030103;
+            color: #fff;
+            font-family: 'Tajawal', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .font-amiri {
+            font-family: 'Amiri', serif;
+        }
+
+        /* Static CSS radial pink glow behind the bouquet (zero JS overhead) */
+        .ambient-glow {
+            position: fixed;
+            top: 47%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(92vw, 440px);
+            height: min(92vw, 440px);
+            background: radial-gradient(circle, rgba(240, 72, 144, 0.22) 0%, rgba(158, 18, 74, 0.09) 42%, rgba(3, 1, 3, 0) 72%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Main Fullscreen Display Canvas */
+        #sceneCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: pointer;
+        }
+
+        /* Glowing Neon Title */
+        .neon-title {
+            text-shadow:
+                0 0 10px rgba(255, 153, 194, 0.75),
+                0 0 26px rgba(240, 72, 144, 0.55);
+        }
+
+        /* Sleek Dark Glass Buttons */
+        .pill-btn {
+            background: rgba(24, 8, 18, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 153, 194, 0.42);
+            box-shadow: 0 0 18px rgba(240, 72, 144, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .pill-btn:hover {
+            background: rgba(240, 72, 144, 0.24);
+            border-color: rgba(255, 214, 231, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .pill-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Dark-Glass Modal Card */
+        .modal-backdrop {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background: rgba(3, 1, 3, 0.76);
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+
+        .modal-card {
+            background: linear-gradient(155deg, rgba(30, 10, 22, 0.94) 0%, rgba(12, 4, 10, 0.97) 100%);
+            border: 1px solid rgba(255, 153, 194, 0.36);
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.88),
+                0 0 40px rgba(240, 72, 144, 0.16),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+
+        .modal-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .modal-hidden .modal-card {
+            transform: scale(0.88) translateY(20px);
+            opacity: 0;
+        }
+        .modal-visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .modal-visible .modal-card {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Static Subtle Pink Glow -->
+    <div class="ambient-glow"></div>
+
+    <!-- Single High-FPS Display Canvas -->
+    <canvas id="sceneCanvas"></canvas>
+
+    <!-- Minimal Top Header -->
+    <header class="relative z-10 text-center pt-6 sm:pt-8 pointer-events-none px-4">
+        <h1 class="font-amiri text-3xl sm:text-5xl font-bold text-pink-100 neon-title tracking-wide">
+            بوكيه ورد لنور
+        </h1>
+        <p class="text-xs sm:text-sm text-pink-200/75 mt-1.5 font-light tracking-wide">
+            اضغطي على البطاقة أو البوكيه لفتح الرسالة ✨
+        </p>
+    </header>
+
+    <!-- Minimal Bottom Caption & Controls -->
+    <footer class="relative z-10 flex flex-col items-center gap-3 pb-6 sm:pb-8 w-full px-4">
+        <p class="text-pink-100/90 text-sm sm:text-base font-light">
+            إلى نور.. بداية حلوة <span class="text-rose-400">❤️</span>
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="openBtn" class="pill-btn text-pink-50 px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-2 cursor-pointer">
+                <span>افتح الرسالة لنور</span>
+                <span>💌</span>
+            </button>
+            <button id="showerBtn" class="pill-btn text-pink-100/95 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-2 cursor-pointer">
+                <span>نثر الورد</span>
+                <span>🌸</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Interactive Dark-Glass Message Modal -->
+    <div id="letterModal" class="modal-backdrop modal-hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-card relative w-full max-w-md rounded-3xl p-7 sm:p-9 text-center">
+            <button id="closeModalBtn" aria-label="إغلاق" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/5 hover:bg-pink-500/25 text-pink-200 flex items-center justify-center transition-colors text-xl cursor-pointer">
+                ×
+            </button>
+
+            <div class="mx-auto w-12 h-12 rounded-full bg-pink-500/15 border border-pink-400/40 flex items-center justify-center mb-4">
+                <span class="text-xl">🌹</span>
+            </div>
+
+            <h2 class="font-amiri text-3xl sm:text-4xl font-bold text-pink-100 neon-title mb-3">
+                إلى نور .. ✨
+            </h2>
+
+            <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-pink-400/70 to-transparent mx-auto mb-5"></div>
+
+            <p class="font-amiri text-xl sm:text-2xl leading-relaxed text-pink-50/90 mb-6 px-1">
+                بمناسبة إني تعرفت عليكِ قريب، حبيت أهديكِ هالبوكيه البسيط.. الصدفة اللي جمعتنا كانت لطيفة جداً، وأتمنى تكون بداية لأيام وذكريات حلوة قادمة. خليكِ دايماً بهالجمال واللطف يا نور.
+            </p>
+
+            <p class="text-xs sm:text-sm text-pink-300/80 mb-6 font-light">
+                مع كل اللطف والتقدير 🌸
+            </p>
+
+            <button id="modalActionBtn" class="pill-btn text-pink-50 px-7 py-2.5 rounded-full text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer">
+                <span>شكراً على الورد</span>
+                <span class="text-pink-400">❤️</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ULTRA-SMOOTH 60 FPS OFF-SCREEN CACHED DOT-MATRIX BOUQUET
+         * 1. Generates the entire high-detail bouquet ONCE onto an offscreen canvas (`bouquetCanvas`)
+         *    using crisp 'source-over' velvet pink blending (no blown-out white blobs).
+         * 2. In the animation loop, draws the cached bitmap with a gentle breathing/floating transform
+         *    plus ~25 lightweight falling petals and subtle background sparkles.
+         */
+        const canvas = document.getElementById('sceneCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Offscreen canvas storing the pre-rendered bouquet
+        const bouquetCanvas = document.createElement('canvas');
+        const bCtx = bouquetCanvas.getContext('2d');
+        const BQ_W = 540;
+        const BQ_H = 620;
+        const BQ_CX = BQ_W / 2;
+        const BQ_CY = BQ_H / 2 + 12;
+
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let bouquetScale = 1;
+        let centerX = 0;
+        let centerY = 0;
+
+        // Deterministic PRNG for consistent lush bouquet layout
+        let seed = 1337;
+        function rand() {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        }
+        const randRange = (min, max) => min + rand() * (max - min);
+
+        /**
+         * Interpolate between two hex colors
+         */
+        function lerpColor(hexA, hexB, t) {
+            const a = parseInt(hexA.slice(1), 16);
+            const b = parseInt(hexB.slice(1), 16);
+            const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+            const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+            const r = Math.round(rA + (rB - rA) * t);
+            const g = Math.round(gA + (gB - gA) * t);
+            const bl = Math.round(bA + (bB - bA) * t);
+            return `rgb(${r},${g},${bl})`;
+        }
+
+        /**
+         * Draw a single crisp dot on the offscreen bouquet canvas
+         */
+        function dot(x, y, r, color, alpha = 1) {
+            bCtx.globalAlpha = alpha;
+            bCtx.fillStyle = color;
+            bCtx.beginPath();
+            bCtx.arc(x, y, r, 0, Math.PI * 2);
+            bCtx.fill();
+        }
+
+        /**
+         * Draw a single curved emerald leaf made of structured dot rows
+         */
+        function drawLeaf(ox, oy, angle, length, widthLeaf) {
+            bCtx.save();
+            bCtx.translate(ox, oy);
+            bCtx.rotate(angle);
+
+            const rows = 14;
+            for (let i = 0; i <= rows; i++) {
+                const t = i / rows; // 0 base -> 1 tip
+                const halfW = widthLeaf * Math.sin(Math.pow(t, 0.72) * Math.PI);
+                const cols = Math.max(2, Math.round(halfW / 2.6));
+                for (let j = -cols; j <= cols; j++) {
+                    const side = j / cols;
+                    const x = t * length;
+                    const y = side * halfW;
+                    const isEdge = Math.abs(side) > 0.78 || t > 0.88;
+                    const color = isEdge
+                        ? '#43a668'
+                        : (Math.abs(side) < 0.25 ? '#0f3d22' : '#1f6e3e');
+                    dot(x, y, isEdge ? 1.25 : 1.05, color, isEdge ? 0.92 : 0.75);
+                }
+            }
+            bCtx.restore();
+        }
+
+        /**
+         * Draw a single realistic 3D stippled rose in 3/4 tilted bouquet perspective.
+         * Uses standard 'source-over' blending with dark velvet inner folds
+         * and luminous light pink ONLY on the curled outer rim of each petal.
+         */
+        function drawStippledRose(cx, cy, radius, tilt = 0) {
+            bCtx.save();
+            bCtx.translate(cx, cy);
+            bCtx.rotate(tilt);
+
+            // Soft dark velvet core shadow so the rose has strong depth
+            const bgGrad = bCtx.createRadialGradient(0, 0, radius * 0.08, 0, 0, radius * 0.92);
+            bgGrad.addColorStop(0, 'rgba(60, 4, 28, 0.92)');
+            bgGrad.addColorStop(0.65, 'rgba(110, 12, 52, 0.55)');
+            bgGrad.addColorStop(1, 'rgba(3, 1, 3, 0)');
+            bCtx.fillStyle = bgGrad;
+            bCtx.beginPath();
+            bCtx.ellipse(0, 0, radius * 0.95, radius * 0.68, 0, 0, Math.PI * 2);
+            bCtx.fill();
+
+            // 6 concentric rings from outer cup (drawn first) -> tight inner bud (drawn last)
+            // OR inner-to-outer? Drawing outer-back petals first and front-lower petals overlapping gives true 3D layering.
+            const rings = [
+                { count: 7, rInner: 0.58, rOuter: 1.00, span: 1.05, angleOff: 0.2,  ySquash: 0.66, tiltUp: -4, dotsU: 16, dotsV: 6 },
+                { count: 6, rInner: 0.44, rOuter: 0.84, span: 1.12, angleOff: 0.75, ySquash: 0.64, tiltUp: -2, dotsU: 14, dotsV: 5 },
+                { count: 5, rInner: 0.32, rOuter: 0.68, span: 1.18, angleOff: 0.4,  ySquash: 0.62, tiltUp: 0,  dotsU: 13, dotsV: 5 },
+                { count: 5, rInner: 0.20, rOuter: 0.52, span: 1.24, angleOff: 1.0,  ySquash: 0.60, tiltUp: 1,  dotsU: 11, dotsV: 4 },
+                { count: 4, rInner: 0.10, rOuter: 0.36, span: 1.32, angleOff: 0.2,  ySquash: 0.58, tiltUp: 2,  dotsU: 9,  dotsV: 4 },
+                { count: 3, rInner: 0.03, rOuter: 0.20, span: 1.45, angleOff: 0.8,  ySquash: 0.56, tiltUp: 2,  dotsU: 7,  dotsV: 3 }
+            ];
+
+            // Collect petals and sort back-to-front by Y so lower front petals overlap nicely
+            const petals = [];
+            rings.forEach((ring, rIdx) => {
+                for (let p = 0; p < ring.count; p++) {
+                    const a = ring.angleOff + (p / ring.count) * Math.PI * 2;
+                    // Back petals (-sin) drawn before front petals (+sin)
+                    const depth = Math.sin(a) + (rIdx * 0.02);
+                    petals.push({ ring, rIdx, a, depth });
+                }
+            });
+            petals.sort((p1, p2) => p1.depth - p2.depth);
+
+            petals.forEach(({ ring, rIdx, a }) => {
+                const depthNorm = 1 - rIdx / (rings.length - 1); // 0 inner -> 1 outer
+                const startA = a - (ring.span / 2);
+
+                // Subtle velvet petal backing to cleanly separate overlapping petals
+                bCtx.fillStyle = rIdx >= 4 ? 'rgba(107, 10, 50, 0.78)' : 'rgba(158, 18, 74, 0.52)';
+                bCtx.beginPath();
+                const steps = 10;
+                for (let i = 0; i <= steps; i++) {
+                    const u = i / steps;
+                    const ang = startA + u * ring.span;
+                    const scallop = Math.sin(u * Math.PI);
+                    const rr = radius * (ring.rInner + (ring.rOuter - ring.rInner) * (0.65 + 0.35 * scallop));
+                    const px = Math.cos(ang) * rr;
+                    const py = Math.sin(ang) * rr * ring.ySquash + ring.tiltUp;
+                    if (i === 0) bCtx.moveTo(px, py);
+                    else bCtx.lineTo(px, py);
+                }
+                const midBaseX = Math.cos(a) * radius * ring.rInner;
+                const midBaseY = Math.sin(a) * radius * ring.rInner * ring.ySquash + ring.tiltUp;
+                bCtx.lineTo(midBaseX, midBaseY);
+                bCtx.closePath();
+                bCtx.fill();
+
+                // Structured curved Bezier rows of crisp dots inside the petal
+                for (let v = 0; v <= ring.dotsV; v++) {
+                    const vt = v / ring.dotsV; // 0 dark base -> 1 bright curled rim
+                    const isRim = vt > 0.86;
+                    const isUpperMid = vt > 0.52;
+
+                    // Pick rich velvet pink palette (never blown-out white)
+                    let col;
+                    if (vt < 0.38) {
+                        col = lerpColor('#6b0a32', '#9e124a', vt / 0.38);
+                    } else if (vt < 0.78) {
+                        col = lerpColor('#9e124a', '#d92670', (vt - 0.38) / 0.4);
+                    } else if (vt < 0.94) {
+                        col = lerpColor('#f04890', '#ff99c2', (vt - 0.78) / 0.16);
+                    } else {
+                        col = depthNorm > 0.3 ? '#ffd6e7' : '#ff99c2';
+                    }
+
+                    const dotsCount = Math.round(ring.dotsU * (0.65 + 0.35 * vt));
+                    for (let uIdx = 0; uIdx <= dotsCount; uIdx++) {
+                        const u = uIdx / dotsCount;
+                        const ang = startA + u * ring.span;
+                        // Natural cup scallop curve: slightly wider at the middle of each petal
+                        const scallop = 0.78 + 0.28 * Math.sin(u * Math.PI);
+                        const rVal = radius * (ring.rInner + (ring.rOuter - ring.rInner) * vt * scallop);
+                        const px = Math.cos(ang) * rVal;
+                        // Lift the curled rim slightly upward for 3D realism
+                        const curlLift = isRim ? -2.2 : 0;
+                        const py = Math.sin(ang) * rVal * ring.ySquash + ring.tiltUp + curlLift;
+
+                        const dotR = isRim ? 1.38 : (isUpperMid ? 1.15 : 1.0);
+                        const dotA = isRim ? 0.98 : (0.72 + vt * 0.2);
+                        dot(px, py, dotR, col, dotA);
+                    }
+                }
+            });
+
+            // Tight dark center spiral bud dot accent
+            for (let i = 0; i < 16; i++) {
+                const t = i / 16;
+                const ang = t * Math.PI * 3.8;
+                const rr = t * radius * 0.16;
+                dot(Math.cos(ang) * rr, Math.sin(ang) * rr * 0.65, 1.05, t > 0.7 ? '#f04890' : '#6b0a32', 0.92);
+            }
+
+            bCtx.restore();
+        }
+
+        /**
+         * Draw bundled silver/grey dotted stems converging tightly at the waist
+         */
+        function drawStems() {
+            const waistY = BQ_CY + 96;
+            const stemCount = 30;
+            for (let s = 0; s < stemCount; s++) {
+                const frac = s / (stemCount - 1) - 0.5;
+                const topX = BQ_CX + frac * 176 + randRange(-4, 4);
+                const topY = BQ_CY + 14 + Math.abs(frac) * 18;
+                const waistX = BQ_CX + frac * 34;
+                const botX = BQ_CX + frac * 74 + randRange(-2, 2);
+                const botY = BQ_CY + 242 + randRange(-6, 8);
+
+                const steps = 42;
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    let x, y;
+                    if (t < 0.42) {
+                        const u = t / 0.42;
+                        x = topX + (waistX - topX) * u;
+                        y = topY + (waistY - topY) * u;
+                    } else {
+                        const u = (t - 0.42) / 0.58;
+                        x = waistX + (botX - waistX) * u;
+                        y = waistY + (botY - waistY) * u;
+                    }
+                    const shade = (Math.abs(frac) < 0.25 && i % 2 === 0) ? '#d6d6e0' : '#8e8e9c';
+                    dot(x, y, randRange(0.9, 1.35), shade, 0.78 - Math.abs(frac) * 0.3);
+                }
+            }
+        }
+
+        /**
+         * Draw crisp silver-white dotted satin ribbon bow tied at the waist
+         */
+        function drawRibbonBow() {
+            const wy = BQ_CY + 96;
+
+            // Left and right loops
+            [-1, 1].forEach(dir => {
+                for (let layer = -3; layer <= 3; layer++) {
+                    const thickness = layer * 2.4;
+                    const steps = 46;
+                    for (let i = 0; i <= steps; i++) {
+                        const a = (i / steps) * Math.PI * 2;
+                        const rx = 56 + thickness * 0.45;
+                        const ry = 24 + thickness * 0.72;
+                        const x = BQ_CX + dir * (48 + Math.cos(a) * rx * 0.85);
+                        const y = wy - 4 + Math.sin(a) * ry - Math.cos(a) * 6;
+                        const col = Math.abs(layer) >= 2 ? '#ffffff' : '#b8b8c2';
+                        dot(x, y, Math.abs(layer) >= 2 ? 1.25 : 1.0, col, 0.88);
+                    }
+                }
+
+                // Flowing curved hanging tails
+                for (let colIdx = -3; colIdx <= 3; colIdx++) {
+                    const steps = 42;
+                    for (let i = 0; i <= steps; i++) {
+                        const t = i / steps;
+                        const wave = Math.sin(t * Math.PI * 1.35) * 14 * dir;
+                        const widthTail = 2.1 + t * 1.8;
+                        const x = BQ_CX + dir * (12 + t * 50) + wave + colIdx * widthTail;
+                        const y = wy + 12 + t * 126;
+                        const col = Math.abs(colIdx) >= 2 ? '#ffffff' : '#b8b8c2';
+                        dot(x, y, Math.abs(colIdx) >= 2 ? 1.2 : 0.98, col, 0.9 - t * 0.12);
+                    }
+                }
+            });
+
+            // Center tight knot
+            for (let yOff = -10; yOff <= 10; yOff += 2.6) {
+                for (let xOff = -18; xOff <= 18; xOff += 2.8) {
+                    const col = (Math.abs(yOff) > 6 || Math.abs(xOff) > 13) ? '#ffffff' : '#c8c8d4';
+                    dot(BQ_CX + xOff, wy + yOff, 1.2, col, 0.95);
+                }
+            }
+        }
+
+        /**
+         * Draw tilted black rounded-rectangle gift tag with thin glowing border & "لنور"
+         */
+        function drawGiftTag() {
+            const knotX = BQ_CX + 18;
+            const knotY = BQ_CY + 102;
+            const tagX = BQ_CX + 86;
+            const tagY = BQ_CY + 148;
+
+            bCtx.save();
+            // Thin connecting string
+            bCtx.strokeStyle = 'rgba(255, 214, 231, 0.85)';
+            bCtx.lineWidth = 1.2;
+            bCtx.beginPath();
+            bCtx.moveTo(knotX, knotY);
+            bCtx.quadraticCurveTo(BQ_CX + 46, BQ_CY + 130, tagX - 30, tagY - 12);
+            bCtx.stroke();
+
+            bCtx.translate(tagX, tagY);
+            bCtx.rotate(0.4);
+
+            const w = 82;
+            const h = 36;
+            bCtx.fillStyle = 'rgba(10, 4, 8, 0.95)';
+            bCtx.strokeStyle = 'rgba(255, 153, 194, 0.9)';
+            bCtx.lineWidth = 1.4;
+            bCtx.beginPath();
+            bCtx.roundRect(-w / 2, -h / 2, w, h, 8);
+            bCtx.fill();
+            bCtx.stroke();
+
+            // Tiny eyelet
+            bCtx.beginPath();
+            bCtx.arc(-w / 2 + 10, 0, 2.5, 0, Math.PI * 2);
+            bCtx.stroke();
+
+            // Crisp Arabic text "لنور"
+            bCtx.fillStyle = '#ffe6f0';
+            bCtx.font = 'bold 17px "Amiri", serif';
+            bCtx.textAlign = 'center';
+            bCtx.textBaseline = 'middle';
+            bCtx.fillText('لنور', 5, 1);
+
+            bCtx.restore();
+        }
+
+        /**
+         * Pre-render the ENTIRE bouquet ONCE to the offscreen canvas
+         */
+        function buildBouquetCache() {
+            const cacheDpr = Math.min(window.devicePixelRatio || 1, 2);
+            bouquetCanvas.width = BQ_W * cacheDpr;
+            bouquetCanvas.height = BQ_H * cacheDpr;
+            bCtx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
+            bCtx.clearRect(0, 0, BQ_W, BQ_H);
+            bCtx.globalCompositeOperation = 'source-over';
+
+            // 1. Stems underneath
+            drawStems();
+
+            // 2. Emerald leaves peeking out naturally around & underneath the dome
+            const leaves = [
+                { x: BQ_CX - 95, y: BQ_CY - 12, a: -2.4, l: 64, w: 19 },
+                { x: BQ_CX - 76, y: BQ_CY + 14, a: -2.05, l: 58, w: 18 },
+                { x: BQ_CX - 48, y: BQ_CY + 28, a: -1.8, l: 52, w: 16 },
+                { x: BQ_CX + 95, y: BQ_CY - 12, a: -0.74, l: 64, w: 19 },
+                { x: BQ_CX + 76, y: BQ_CY + 14, a: -1.08, l: 58, w: 18 },
+                { x: BQ_CX + 48, y: BQ_CY + 28, a: -1.34, l: 52, w: 16 },
+                { x: BQ_CX - 118, y: BQ_CY - 55, a: -2.65, l: 56, w: 17 },
+                { x: BQ_CX + 118, y: BQ_CY - 55, a: -0.49, l: 56, w: 17 },
+                { x: BQ_CX - 40, y: BQ_CY - 140, a: -1.88, l: 48, w: 15 },
+                { x: BQ_CX + 40, y: BQ_CY - 140, a: -1.26, l: 48, w: 15 }
+            ];
+            leaves.forEach(lf => drawLeaf(lf.x, lf.y, lf.a, lf.l, lf.w));
+
+            // 3. 9 Lush Roses arranged in a dome (back row -> mid -> hero center -> front)
+            const roses = [
+                { x: BQ_CX - 82,  y: BQ_CY - 118, r: 44, t: -0.24 },
+                { x: BQ_CX,       y: BQ_CY - 134, r: 50, t: 0.0   },
+                { x: BQ_CX + 82,  y: BQ_CY - 116, r: 44, t: 0.24  },
+                { x: BQ_CX - 108, y: BQ_CY - 60,  r: 46, t: -0.32 },
+                { x: BQ_CX + 108, y: BQ_CY - 58,  r: 46, t: 0.32  },
+                { x: BQ_CX - 54,  y: BQ_CY - 82,  r: 47, t: -0.14 },
+                { x: BQ_CX + 56,  y: BQ_CY - 80,  r: 47, t: 0.14  },
+                // Largest center hero rose
+                { x: BQ_CX,       y: BQ_CY - 46,  r: 62, t: 0.0   },
+                // Front lower rose
+                { x: BQ_CX - 10,  y: BQ_CY + 14,  r: 50, t: -0.06 }
+            ];
+            roses.forEach(rs => drawStippledRose(rs.x, rs.y, rs.r, rs.t));
+
+            // 4. Sparkling silver-white satin ribbon bow & hanging tag
+            drawRibbonBow();
+            drawGiftTag();
+
+            bCtx.globalAlpha = 1;
+        }
+
+        // Lightweight Falling Petals & Ambient Sparkles
+        const fallingPetals = [];
+        const sparkles = [];
+
+        class Petal {
+            constructor(burst = false) {
+                this.reset(burst);
+            }
+            reset(burst = false) {
+                this.x = burst ? centerX + (Math.random() - 0.5) * 140 : Math.random() * width;
+                this.y = burst ? centerY + (Math.random() - 0.5) * 60 : -Math.random() * height;
+                this.size = 4.5 + Math.random() * 5;
+                this.vy = burst ? -(2.2 + Math.random() * 3.8) : (0.85 + Math.random() * 1.1);
+                this.vx = burst ? (Math.random() - 0.5) * 5.2 : (Math.random() - 0.5) * 0.7;
+                this.gravity = burst ? 0.09 : 0;
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.04;
+                this.phase = Math.random() * Math.PI * 2;
+                this.color = Math.random() > 0.45 ? '#f04890' : '#ff99c2';
+                this.alpha = 0.65 + Math.random() * 0.3;
+                this.isBurst = burst;
+            }
+            update() {
+                this.phase += 0.025;
+                this.angle += this.spin;
+                if (this.isBurst) {
+                    this.vy += this.gravity;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.vy > 1.7) {
+                        this.isBurst = false;
+                        this.vx = (Math.random() - 0.5) * 0.8;
+                    }
+                } else {
+                    this.x += this.vx + Math.sin(this.phase) * 0.8;
+                    this.y += this.vy;
+                }
+                if (this.y > height + 24 || this.x < -30 || this.x > width + 30) {
+                    if (fallingPetals.length > 48) return false;
+                    this.reset(false);
+                    this.y = -18;
+                }
+                return true;
+            }
+            draw(c) {
+                c.save();
+                c.translate(this.x, this.y);
+                c.rotate(this.angle);
+                c.scale(Math.cos(this.phase * 1.2), 1);
+                c.globalAlpha = this.alpha;
+                c.fillStyle = this.color;
+                c.beginPath();
+                c.moveTo(0, -this.size);
+                c.bezierCurveTo(this.size * 0.9, -this.size * 0.6, this.size, this.size * 0.6, 0, this.size);
+                c.bezierCurveTo(-this.size, this.size * 0.6, -this.size * 0.9, -this.size * 0.6, 0, -this.size);
+                c.fill();
+                c.restore();
+            }
+        }
+
+        function spawnBurst(count = 20) {
+            for (let i = 0; i < count; i++) {
+                fallingPetals.push(new Petal(true));
+            }
+        }
+
+        function initSparkles() {
+            sparkles.length = 0;
+            const count = width < 640 ? 22 : 34;
+            for (let i = 0; i < count; i++) {
+                sparkles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 0.7 + Math.random() * 1.4,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.015 + Math.random() * 0.025,
+                    color: Math.random() > 0.35 ? '#ff99c2' : '#ffffff'
+                });
+            }
+        }
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const minDim = Math.min(width, height);
+            bouquetScale = Math.min(Math.max(minDim / 540, 0.62), 1.08);
+            centerX = width / 2;
+            centerY = height * 0.49;
+            initSparkles();
+        }
+
+        // Ultra-fast 60 FPS Main Render Loop
+        let startTime = performance.now();
+        function animate(now) {
+            const t = (now - startTime) * 0.001;
+            ctx.clearRect(0, 0, width, height);
+
+            // Subtle twinkling sparkles
+            for (let i = 0; i < sparkles.length; i++) {
+                const s = sparkles[i];
+                s.phase += s.speed;
+                ctx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.phase));
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw the CACHED offscreen bouquet with gentle breathing/floating
+            const floatY = Math.sin(t * 1.15) * 6;
+            const breathe = 1 + Math.sin(t * 0.9) * 0.012;
+            const rot = Math.sin(t * 0.65) * 0.012;
+            const drawW = BQ_W * bouquetScale * breathe;
+            const drawH = BQ_H * bouquetScale * breathe;
+
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.translate(centerX, centerY + floatY);
+            ctx.rotate(rot);
+            ctx.drawImage(bouquetCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
+
+            // Draw falling petals in front
+            for (let i = fallingPetals.length - 1; i >= 0; i--) {
+                if (!fallingPetals[i].update()) {
+                    fallingPetals.splice(i, 1);
+                } else {
+                    fallingPetals[i].draw(ctx);
+                }
+            }
+
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize everything cleanly
+        buildBouquetCache();
+        resizeCanvas();
+        for (let i = 0; i < 24; i++) {
+            fallingPetals.push(new Petal(false));
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('load', () => {
+            requestAnimationFrame(animate);
+        });
+
+        // Interactive Modal Controls
+        const letterModal = document.getElementById('letterModal');
+        const openBtn = document.getElementById('openBtn');
+        const showerBtn = document.getElementById('showerBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalActionBtn = document.getElementById('modalActionBtn');
+
+        function openModal() {
+            letterModal.classList.remove('modal-hidden');
+            letterModal.classList.add('modal-visible');
+            spawnBurst(18);
+        }
+
+        function closeModal() {
+            letterModal.classList.remove('modal-visible');
+            letterModal.classList.add('modal-hidden');
+        }
+
+        openBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        modalActionBtn.addEventListener('click', () => {
+            closeModal();
+            spawnBurst(20);
+        });
+        showerBtn.addEventListener('click', () => spawnBurst(24));
+
+        // Tapping the bouquet or tag opens the letter; tapping elsewhere spawns petals
+        canvas.addEventListener('click', (e) => {
+            const dx = e.clientX - centerX;
+            const dy = e.clientY - centerY;
+            if (Math.hypot(dx, dy) < 175 * bouquetScale) {
+                openModal();
+            } else {
+                spawnBurst(10);
+            }
+        });
+
+        letterModal.addEventListener('click', (e) => {
+            if (e.target === letterModal) closeModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && letterModal.classList.contains('modal-visible')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
